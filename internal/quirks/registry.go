@@ -102,6 +102,26 @@ var registry = []*Entry{
 		Hint: "the it87 driver reports pwm_enable 0 for a fan in manual mode at pwm 255, which fan2go accepts, " +
 			"but also for a fan that runs at full speed without pwm control",
 	},
+	{
+		ID:          "nct6683",
+		Version:     1,
+		Description: "Nuvoton NCT6683D / NCT6686D / NCT6687D (nct6683)",
+		Sources: []string{
+			"https://docs.kernel.org/hwmon/nct6683.html",
+			linuxSource + "drivers/hwmon/nct6683.c#L142",
+			linuxSource + "drivers/hwmon/nct6683.c#L598",
+			linuxSource + "drivers/hwmon/nct6683.c#L943",
+			linuxSource + "drivers/hwmon/nct6683.c#L962",
+		},
+		// the out-of-tree nct6687 driver registers the same hwmon names with another modalias
+		Match: Match{Names: []string{"nct6683", "nct6686", "nct6687"}, Modalias: "platform:nct6683"},
+		// pwm is written unchanged to register 0xa28 + channel and read unchanged from 0x160 + channel
+		Readback: func(set int) int { return set },
+		// pwm_enable doesn't exist: only pwm, writable on MiTAC boards alone
+		Hint: "the nct6683 driver only writes pwm on MiTAC boards (customer ID 0xa0e); " +
+			"on other boards pwm is read-only",
+		Advice: []AdviceFunc{adviseReadbackFormula},
+	},
 }
 
 // it87FrankCrawfordSource is the out-of-tree it87 driver (github.com/frankcrawford/it87) the chip list below was

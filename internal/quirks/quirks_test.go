@@ -84,6 +84,14 @@ func TestRegistry_Formulas(t *testing.T) {
 	assert.Equal(t, 3, nzxt.Readback(1)) // positive values never become 0: 1 -> 1% -> 3
 	assert.Equal(t, 250, nzxt.Readback(249))
 	assert.Len(t, nzxt.OutputLevels(), 101)
+
+	// the mainline nct6683 driver writes the value unchanged and reads back what the chip reports
+	nct6683 := entryById(t, "nct6683")
+	for v := 0; v <= 255; v++ {
+		assert.Equal(t, v, nct6683.Readback(v))
+	}
+	assert.Equal(t, 256, nct6683.LevelCount())
+	assert.Equal(t, 1.0, nct6683.WriteStep())
 }
 
 func TestRegistry_It87FullDutyReadsAsFullSpeed(t *testing.T) {
@@ -182,6 +190,15 @@ func TestLookup(t *testing.T) {
 				assert.Equal(t, tt.expected, e.ID)
 			}
 		})
+	}
+}
+
+func TestRegistry_Nct6683MatchesTheMainlineDriverOnly(t *testing.T) {
+	// the out-of-tree nct6687 driver registers the same hwmon names with another modalias
+	for _, name := range []string{"nct6683", "nct6686", "nct6687"} {
+		assert.Equal(t, "nct6683", Lookup(name, "platform:nct6683").ID, name)
+		assert.Nil(t, Lookup(name, "platform:nct6687"), name)
+		assert.Nil(t, Lookup(name, ""), name+" without a modalias")
 	}
 }
 
